@@ -63,7 +63,12 @@ struct ContentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .scrollDismissesKeyboard(.immediately)
             .toolbar {
-                Button("Hand rankings", systemImage: "info.circle") { showingRankings = true }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Reset", systemImage: "arrow.counterclockwise") { resetHand() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Hand rankings", systemImage: "info.circle") { showingRankings = true }
+                }
             }
             .sheet(isPresented: $showingRankings) { HandRankingsView() }
             .sheet(item: $picking) { picker($0.id) }
@@ -214,11 +219,16 @@ struct ContentView: View {
         picking = index < lastInGroup && cards[index + 1] == nil ? Slot(id: index + 1) : nil
     }
 
-    private func nextHand() {
+    /// Clears this hand. Your seat and opponent count stay as they are.
+    private func resetHand() {
         cards = Array(repeating: nil, count: 7)
         raise = 4
         pot = nil
         toCall = nil
+    }
+
+    private func nextHand() {
+        resetHand()
         // The blinds move on: big blind posts the small blind next, then neither.
         if seat == .bigBlind { seat = .smallBlind } else if seat == .smallBlind { seat = .other }
     }
