@@ -1,0 +1,23 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		A1 = {isa = PBXProject; buildConfigurationList = C1; mainGroup = G1; productRefGroup = G2; targets = (T1); preferredProjectObjectVersion = 77; };
+		G1 = {isa = PBXGroup; children = (S1, G2); sourceTree = "<group>"; };
+		G2 = {isa = PBXGroup; children = (P1); name = Products; sourceTree = "<group>"; };
+		S1 = {isa = PBXFileSystemSynchronizedRootGroup; path = PokerStop; sourceTree = "<group>"; };
+		P1 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = PokerStop.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		T1 = {isa = PBXNativeTarget; name = PokerStop; productName = PokerStop; productType = "com.apple.product-type.application"; productReference = P1; buildConfigurationList = C2; buildPhases = (B1, B2); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (S1); };
+		B1 = {isa = PBXSourcesBuildPhase; files = (); };
+		B2 = {isa = PBXResourcesBuildPhase; files = (); };
+		C1 = {isa = XCConfigurationList; buildConfigurations = (D1, R1); defaultConfigurationName = Release; };
+		C2 = {isa = XCConfigurationList; buildConfigurations = (D2, R2); defaultConfigurationName = Release; };
+		D1 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-O"; ONLY_ACTIVE_ARCH = YES; }; };
+		R1 = {isa = XCBuildConfiguration; name = Release; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; }; };
+		D2 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = PokerStop; PRODUCT_BUNDLE_IDENTIFIER = com.example.PokerStop; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; TARGETED_DEVICE_FAMILY = 1; }; };
+		R2 = {isa = XCBuildConfiguration; name = Release; buildSettings = {PRODUCT_NAME = PokerStop; PRODUCT_BUNDLE_IDENTIFIER = com.example.PokerStop; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; TARGETED_DEVICE_FAMILY = 1; }; };
+	};
+	rootObject = A1;
+}

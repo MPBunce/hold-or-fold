@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Should I Play It? Poker helper</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f2f2f7; --card:#fff; --ink:#111; --dim:#76767b; --fill:#ececef; --red:#e5342b; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#000; --card:#1c1c1e; --ink:#fff; --dim:#98989e; --fill:#323236; --red:#ff5b52; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 -apple-system, system-ui, sans-serif; }
+  main { max-width:460px; margin:0 auto; padding:12px 14px 32px; }
+  header { display:grid; grid-template-columns:40px 1fr 40px; align-items:center; text-align:center; }
+  h1 { font-size:18px; margin:8px 0; grid-column:2; }
+  h2 { font-size:15px; color:var(--dim); margin:18px 12px 6px; }
+  section { background:var(--card); border-radius:18px; padding:14px; margin-top:8px; }
+  button, input { font:inherit; color:inherit; }
+  button { border:0; border-radius:10px; background:var(--fill); padding:10px; cursor:pointer; }
+  button:disabled { opacity:.25; cursor:default; }
+  #info { grid-column:3; border-radius:50%; width:40px; height:40px; font:italic bold 20px Georgia, serif; }
+  #advice { min-height:140px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
+  #move { font-size:52px; font-weight:800; }
+  .dim { color:var(--dim); font-size:14px; }
+  .row { display:flex; gap:8px; }
+  .row > * { flex:1; }
+  .slot { min-height:60px; font-size:22px; font-weight:700; }
+  .red { color:var(--red); }
+  .seg { display:flex; background:var(--fill); border-radius:12px; padding:3px; }
+  .seg button { flex:1; padding:8px 2px; background:none; font-size:14px; }
+  .seg button.on { background:var(--card); font-weight:700; }
+  .line { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .line + .line { margin-top:10px; }
+  .line input { width:110px; text-align:right; border:0; border-radius:8px; background:var(--fill); padding:8px; }
+  .step button { width:48px; }
+  .wide { display:block; width:100%; margin-top:8px; background:var(--card); padding:14px; border-radius:14px; }
+  dialog { border:0; border-radius:18px; background:var(--card); color:var(--ink); width:min(440px, 94vw); max-height:94dvh; padding:14px; }
+  dialog::backdrop { background:#0008; }
+  dialog h3 { margin:0 0 10px; text-align:center; font-size:16px; }
+  #deck { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; }
+  #deck button { padding:0; height:calc((94dvh - 130px) / 13 - 4px); max-height:42px; font-weight:700; }
+  ol { padding-left:24px; margin:0; }
+  li { margin-bottom:10px; }
+  li code { display:block; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1 id="street"></h1><button id="info" aria-label="Hand rankings">i</button></header>
+  <section id="advice" aria-live="polite"></section>
+
+  <h2>Your cards</h2>
+  <section class="row" id="hole"></section>
+  <div id="boardBox"><h2>Board</h2><section class="row" id="board"></section></div>
+
+  <div id="pre">
+    <h2>Your seat</h2>
+    <section><div class="seg" id="seat"></div></section>
+    <h2>Raise to you (× big blind)</h2>
+    <section><div class="seg" id="raise"></div></section>
+  </div>
+  <div id="post">
+    <h2>The bet to you</h2>
+    <section>
+      <label class="line">Pot, with their bet <input id="pot" type="number" min="0" inputmode="decimal" placeholder="0"></label>
+      <label class="line">To call <input id="toCall" type="number" min="0" inputmode="decimal" placeholder="0"></label>
+    </section>
+    <p class="dim">Leave To call empty if it's checked to you. Win odds assume random hands, so be more careful against big bets.</p>
+  </div>
+
+  <section class="line step">
+    <span>Opponents: <b id="opp"></b></span>
+    <span><button id="less" aria-label="Fewer opponents">−</button> <button id="more" aria-label="More opponents">+</button></span>
+  </section>
+
+  <button class="wide" id="deal"></button>
+  <button class="wide" id="next">Next hand</button>
+</main>
+
+<dialog id="picker"><h3 id="pickTitle"></h3><div id="deck"></div><button class="wide" id="cancel">Cancel</button></dialog>
+<dialog id="ranks">
+  <h3>Best hands, in order</h3>
+  <ol id="rankList"></ol>
+  <form method="dialog"><button class="wide">Done</button></form>
+</dialog>
+
+<script>
+// ---------- Logic (mirrors the iOS app) ----------
+const SUITS = ["♠","♥","♦","♣"];
+const NAMES = {14:"A",13:"K",12:"Q",11:"J",10:"10"};
+const rankName = r => NAMES[r] || String(r);
+const HAND_NAMES = ["High card","Pair","Two pair","Three of a kind","Straight","Flush","Full house","Four of a kind","Straight flush"];
+
+function chenScore(a, b, suited) {
+  const high = Math.max(a,b), low = Math.min(a,b);
+  let s = {14:10,13:8,12:7,11:6}[high] ?? high/2;
+  if (high === low) return Math.ceil(Math.max(s*2, 5));
+  if (suited) s += 2;
+  const gap = high - low - 1;
+  s -= [0,1,2,4,5][Math.min(gap,4)];
+  if (gap <= 1 && high < 12) s += 1;
+  return Math.ceil(s);
+}
+
+function formula(score, seat, raise) {
+  if (raise <= 1) {
+    if (seat === "bb") return score >= 9 ? "Raise" : "Check";
+    if (seat === "sb") return score >= 8 ? "Raise" : score >= 5 ? "Call" : "Fold";
+    return score >= 8 ? "Raise" : score >= 7 ? "Call" : "Fold";
+  }
+  let [callAt, raiseAt] = raise <= 2.5 ? [7,10] : raise <= 4 ? [8,10] : raise <= 10 ? [10,12] : [12,14];
+  if (seat === "bb" && raise <= 4) callAt -= 1;
+  return score >= raiseAt ? "Raise" : score >= callAt ? "Call" : "Fold";
+}
+
+const chart = (raise, call) => ({ raise: new Set(raise.split(" ")), call: new Set(call.split(" ")) });
+const CHARTS = {
+  bbSmall: chart("AA KK QQ AKs AQs A5s A4s 87s 76s 65s 54s AKo AQo KQo",
+    "AJs ATs A9s A8s A7s A6s A3s A2s KQs KJs KTs K9s K8s K7s K6s K5s QJs QTs Q9s JTs J9s T9s T8s T7s 98s 97s 96s 86s 85s 75s 64s 53s 43s AJo JJ TT 99 88 77 66 55 44 33 22"),
+  other: chart("AA KK QQ AKs AKo", "AQs AJs ATs KQs KJs QJs JTs T9s AQo JJ TT 99 88 77 66"),
+  sb: chart("AA KK QQ JJ AKs AQs AKo", "AJs KQs TT 99 88 77"),
+  bb: chart("AA KK QQ AKs AKo",
+    "AQs AJs ATs A9s A8s A7s A6s A5s A4s A3s A2s KQs KJs KTs K9s QJs QTs Q9s JTs J9s T9s T8s 98s 97s 87s 76s 65s 54s AQo AJo ATo KQo KJo JJ TT 99 88 77 66 55 44 33 22")
+};
+function covering(seat, raise) {
+  if (raise <= 1 || raise > 5) return null;
+  if (raise <= 2.5) return seat === "bb" ? CHARTS.bbSmall : null;
+  return CHARTS[seat];
+}
+function handKey(a, b, suited) {
+  const n = r => r === 10 ? "T" : rankName(r);
+  const high = Math.max(a,b), low = Math.min(a,b);
+  return n(high) + n(low) + (high === low ? "" : suited ? "s" : "o");
+}
+function preflopMove(a, b, suited, seat, raise) {
+  const c = covering(seat, raise);
+  if (!c) return formula(chenScore(a,b,suited), seat, raise);
+  const k = handKey(a,b,suited);
+  return c.raise.has(k) ? "Raise" : c.call.has(k) ? "Call" : "Fold";
+}
+
+function straightHigh(mask) {
+  const m = mask | (((mask >> 14) & 1) << 1);
+  for (let h = 14; h >= 5; h--) if (((m >> (h-4)) & 31) === 31) return h;
+  return 0;
+}
+function topRanks(bits, n) {
+  const out = [];
+  for (let r = 14; r >= 2 && out.length < n; r--) if (bits & (1 << r)) out.push(r);
+  return out;
+}
+function pack(cat, ranks) {
+  let v = cat;
+  for (let i = 0; i < 5; i++) v = v*16 + (ranks[i] || 0);
+  return v;
+}
+/** Best five-card hand in up to seven cards. Higher wins. */
+function handValue(cards) {
+  const counts = new Array(15).fill(0), suits = [0,0,0,0], sizes = [0,0,0,0];
+  let mask = 0;
+  for (const c of cards) { counts[c.r]++; suits[c.s] |= 1 << c.r; sizes[c.s]++; mask |= 1 << c.r; }
+  const fs = sizes.findIndex(n => n >= 5);
+  const flush = fs >= 0 ? suits[fs] : 0;
+  if (flush) { const h = straightHigh(flush); if (h) return pack(8,[h]); }
+  const quads = [], trips = [], pairs = [];
+  for (let r = 14; r >= 2; r--) {
+    if (counts[r] === 4) quads.push(r); else if (counts[r] === 3) trips.push(r); else if (counts[r] === 2) pairs.push(r);
+  }
+  if (quads.length) return pack(7, [quads[0], ...topRanks(mask & ~(1 << quads[0]), 1)]);
+  const t = trips[0];
+  if (t && (trips.length > 1 || pairs.length)) return pack(6, [t, Math.max(trips[1] || 0, pairs[0] || 0)]);
+  if (flush) return pack(5, topRanks(flush, 5));
+  const high = straightHigh(mask);
+  if (high) return pack(4, [high]);
+  if (t) return pack(3, [t, ...topRanks(mask & ~(1 << t), 2)]);
+  if (pairs.length >= 2) return pack(2, [pairs[0], pairs[1], ...topRanks(mask & ~(1 << pairs[0]) & ~(1 << pairs[1]), 1)]);
+  if (pairs.length) return pack(1, [pairs[0], ...topRanks(mask & ~(1 << pairs[0]), 3)]);
+  return pack(0, topRanks(mask, 5));
+}
+const handName = cards => HAND_NAMES[Math.floor(handValue(cards) / 16**5)];
+
+const DECK = [0,1,2,3].flatMap(s => Array.from({length:13}, (_,i) => ({r:i+2, s})));
+const same = (a,b) => a && b && a.r === b.r && a.s === b.s;
+
+function equity(hole, board, opponents, trials = 20000) {
+  const deck = DECK.filter(c => ![...hole, ...board].some(x => same(x,c)));
+  const needed = 5 - board.length + opponents*2;
+  let won = 0;
+  for (let t = 0; t < trials; t++) {
+    for (let i = 0; i < needed; i++) {
+      const j = i + Math.floor(Math.random() * (deck.length - i));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    let next = 5 - board.length;
+    const full = board.concat(deck.slice(0, next));
+    const mine = handValue(hole.concat(full));
+    let tied = 1, lost = false;
+    for (let o = 0; o < opponents; o++) {
+      const theirs = handValue([deck[next], deck[next+1], ...full]);
+      next += 2;
+      if (theirs > mine) { lost = true; break; }
+      if (theirs === mine) tied++;
+    }
+    if (!lost) won += 1/tied;
+  }
+  return won / trials;
+}
+
+function afterFlop(eq, opponents, pot, toCall) {
+  const strong = Math.min(0.65, 1.5 / (opponents + 1));
+  if (toCall <= 0) return eq >= strong ? "Bet" : "Check";
+  if (eq >= strong + 0.15) return "Raise";
+  return eq >= toCall / (pot + toCall) + 0.08 ? "Call" : "Fold";
+}
+
+// ---------- Screen ----------
+if (typeof document !== "undefined") {
+  const $ = id => document.getElementById(id);
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  let cards = Array(7).fill(null), seat = load("seat","other"), opponents = load("opponents",3), raise = 4;
+  let odds = null, oddsKey = "", slot = 0;
+
+  const dealt = () => cards[6] ? 5 : cards[5] ? 4 : cards.slice(2,5).some(Boolean) ? 3 : 0;
+  const hole = () => cards.slice(0,2).filter(Boolean);
+  const board = () => cards.slice(2,7).filter(Boolean);
+  const ready = () => hole().length === 2 && board().length === dealt();
+  const pct = x => Math.round(x*100) + "%";
+
+  function el(tag, props = {}, ...kids) {
+    const e = Object.assign(document.createElement(tag), props);
+    e.append(...kids);
+    return e;
+  }
+
+  function showAdvice() {
+    const box = $("advice");
+    const line = (text, cls = "") => el("div", {className: cls, textContent: text});
+    const headline = move => el("div", {id:"move", textContent: move,
+      style: "color:" + (move === "Fold" ? "var(--red)" : move === "Call" || move === "Check" ? "#f59300" : "#2fb350")});
+    if (!ready()) return box.replaceChildren(line(hole().length < 2 ? "Tap your cards" : "Finish the board", "dim"));
+    const [a,b] = hole();
+    if (dealt() === 0) {
+      box.replaceChildren(headline(preflopMove(a.r, b.r, a.s === b.s, seat, raise)),
+        line(covering(seat, raise) ? "From your chart" : "Rule of thumb", "dim"));
+      if (odds !== null) box.append(line(`Wins ${pct(odds)} against ${opponents}`, "dim"));
+    } else if (odds === null) {
+      box.replaceChildren(line("Dealing it out…", "dim"));
+    } else {
+      const pot = Math.max(0, +$("pot").value || 0), call = Math.max(0, +$("toCall").value || 0);
+      box.replaceChildren(headline(afterFlop(odds, opponents, pot, call)),
+        line(`${handName([...hole(), ...board()])} · wins ${pct(odds)}`));
+      if (call > 0) box.append(line(`Price of calling: ${pct(call/(pot+call))}`, "dim"));
+    }
+  }
+
+  function updateOdds() {
+    const key = ready() ? JSON.stringify([cards, opponents]) : "";
+    if (key === oddsKey) return;
+    oddsKey = key; odds = null;
+    if (key) setTimeout(() => {          // lets the screen draw first
+      if (key !== oddsKey) return;
+      odds = equity(hole(), board(), opponents);
+      showAdvice();
+    }, 30);
+  }
+
+  function segment(id, options, current, pick) {
+    $(id).replaceChildren(...options.map(([value, label]) =>
+      el("button", {textContent: label, className: value === current ? "on" : "",
+                    ariaPressed: value === current, onclick: () => pick(value)})));
+  }
+
+  function slotButton(i) {
+    const c = cards[i];
+    return el("button", {className: "slot" + (c && (c.s === 1 || c.s === 2) ? " red" : ""),
+      textContent: c ? rankName(c.r) + SUITS[c.s] : "+", onclick: () => openPicker(i)});
+  }
+
+  function render() {
+    const d = dealt();
+    $("street").textContent = ["Before the flop","","","Flop","Turn","River"][d];
+    $("hole").replaceChildren(slotButton(0), slotButton(1));
+    $("boardBox").hidden = !d;
+    $("board").replaceChildren(...Array.from({length:d}, (_,i) => slotButton(i+2)));
+    $("pre").hidden = !!d;
+    $("post").hidden = !d;
+    segment("seat", [["sb","Small blind"],["bb","Big blind"],["other","Neither"]], seat,
+            v => { seat = v; save("seat", v); render(); });
+    segment("raise", [1,2,3,4,5,10].map(v => [v, v === 1 ? "None" : v + "×"]), raise,
+            v => { raise = v; render(); });
+    $("opp").textContent = opponents;
+    $("less").disabled = opponents <= 1;
+    $("more").disabled = opponents >= 8;
+    $("deal").hidden = d === 5;
+    $("deal").textContent = d === 0 ? "Deal the flop" : d === 3 ? "Deal the turn" : "Deal the river";
+    $("deal").disabled = !ready();
+    updateOdds();
+    showAdvice();
+  }
+
+  function openPicker(i) {
+    slot = i;
+    $("pickTitle").textContent = i < 2 ? `Your card ${i+1}` : `Board card ${i-1}`;
+    const buttons = [];
+    for (let r = 14; r >= 2; r--) for (let s = 0; s < 4; s++) {
+      const c = {r,s};
+      buttons.push(el("button", {textContent: rankName(r) + SUITS[s], className: s === 1 || s === 2 ? "red" : "",
+        disabled: cards.some(x => same(x,c)), onclick: () => choose(c)}));
+    }
+    $("deck").replaceChildren(...buttons);
+    if (!$("picker").open) $("picker").showModal();
+  }
+
+  function choose(c) {
+    cards[slot] = c;
+    const last = slot < 2 ? 1 : slot <= 4 ? 4 : slot;
+    const more = slot < last && !cards[slot+1];
+    if (!more) $("picker").close();
+    render();
+    if (more) openPicker(slot+1);
+  }
+
+  const clearBet = () => { $("pot").value = ""; $("toCall").value = ""; };
+  $("deal").onclick = () => { const d = dealt(); clearBet(); openPicker(d === 0 ? 2 : d + 2); };
+  $("next").onclick = () => {
+    cards = Array(7).fill(null); raise = 4; clearBet();
+    seat = seat === "bb" ? "sb" : seat === "sb" ? "other" : seat;
+    save("seat", seat);
+    render();
+  };
+  $("less").onclick = () => { opponents--; save("opponents", opponents); render(); };
+  $("more").onclick = () => { opponents++; save("opponents", opponents); render(); };
+  $("pot").oninput = $("toCall").oninput = showAdvice;
+  $("cancel").onclick = () => $("picker").close();
+  $("info").onclick = () => $("ranks").showModal();
+
+  [["Royal flush","A♠ K♠ Q♠ J♠ 10♠","Ace-high straight, all one suit"],
+   ["Straight flush","9♥ 8♥ 7♥ 6♥ 5♥","Five in a row, all one suit"],
+   ["Four of a kind","Q♠ Q♥ Q♦ Q♣ 4♠","Four of the same rank"],
+   ["Full house","J♠ J♥ J♦ 8♣ 8♠","Three of a kind plus a pair"],
+   ["Flush","K♦ J♦ 8♦ 6♦ 2♦","Five of one suit"],
+   ["Straight","10♠ 9♥ 8♣ 7♦ 6♠","Five in a row, any suits"],
+   ["Three of a kind","7♠ 7♥ 7♦ K♣ 2♠","Three of the same rank"],
+   ["Two pair","A♠ A♥ 9♦ 9♣ 5♠","Two different pairs"],
+   ["Pair","10♠ 10♥ K♦ 7♣ 3♠","Two of the same rank"],
+   ["High card","A♠ J♥ 8♦ 5♣ 2♠","None of the above"]].forEach(([name, example, meaning]) => {
+    const code = el("code", {}, ...example.split(" ").map(c =>
+      el("span", {textContent: c + " ", className: /[♥♦]/.test(c) ? "red" : ""})));
+    $("rankList").append(el("li", {}, el("b", {textContent: name}), code, el("span", {className:"dim", textContent: meaning})));
+  });
+
+  render();
+}
+</script>
+</body>
+</html>
