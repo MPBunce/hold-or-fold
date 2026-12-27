@@ -220,7 +220,7 @@ if (typeof document !== "undefined") {
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-  let cards = Array(7).fill(null), seat = load("seat","other"), opponents = load("opponents",3), raise = 4;
+  let cards = Array(7).fill(null), seat = load("seat","other"), opponents = load("opponents",3), raise = 1;
   let odds = null, oddsKey = "", slot = 0;
 
   const dealt = () => cards[6] ? 5 : cards[5] ? 4 : cards.slice(2,5).some(Boolean) ? 3 : 0;
@@ -325,7 +325,7 @@ if (typeof document !== "undefined") {
 
   const clearBet = () => { $("pot").value = ""; $("toCall").value = ""; };
   $("deal").onclick = () => { const d = dealt(); clearBet(); openPicker(d === 0 ? 2 : d + 2); };
-  const resetHand = () => { cards = Array(7).fill(null); raise = 4; clearBet(); };
+  const resetHand = () => { cards = Array(7).fill(null); raise = 1; clearBet(); };
   $("reset").onclick = () => { resetHand(); render(); };
   $("next").onclick = () => {
     resetHand();

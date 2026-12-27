@@ -8,7 +8,7 @@ struct ContentView: View {
     @State private var picking: Slot?
     @AppStorage("seat") private var seat = Seat.other
     @AppStorage("opponents") private var opponents = 3
-    @State private var raise = 4.0
+    @State private var raise = 1.0
     @State private var pot: Double?
     @State private var toCall: Double?
     @State private var odds: Double?
@@ -222,7 +222,7 @@ struct ContentView: View {
     /// Clears this hand. Your seat and opponent count stay as they are.
     private func resetHand() {
         cards = Array(repeating: nil, count: 7)
-        raise = 4
+        raise = 1
         pot = nil
         toCall = nil
     }
