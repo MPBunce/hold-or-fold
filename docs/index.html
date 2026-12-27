@@ -61,12 +61,9 @@
     <section><div class="seg" id="raise"></div></section>
   </div>
   <div id="post">
-    <h2>The bet to you</h2>
-    <section>
-      <label class="line">Pot, with their bet <input id="pot" type="number" min="0" inputmode="decimal" placeholder="0"></label>
-      <label class="line">To call <input id="toCall" type="number" min="0" inputmode="decimal" placeholder="0"></label>
-    </section>
-    <p class="dim">Leave To call empty if it's checked to you. Win odds assume random hands, so be more careful against big bets.</p>
+    <h2>Their bet (compared with the pot)</h2>
+    <section><div class="seg" id="bet"></div></section>
+    <p class="dim">Pick the closest size. Win odds assume random hands, so be more careful against big bets.</p>
   </div>
 
   <section class="line step">
@@ -220,7 +217,7 @@ if (typeof document !== "undefined") {
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-  let cards = Array(7).fill(null), seat = load("seat","other"), opponents = load("opponents",3), raise = 1;
+  let cards = Array(7).fill(null), seat = load("seat","other"), opponents = load("opponents",3), raise = 1, bet = 0;
   let odds = null, oddsKey = "", slot = 0;
 
   const dealt = () => cards[6] ? 5 : cards[5] ? 4 : cards.slice(2,5).some(Boolean) ? 3 : 0;
@@ -249,7 +246,7 @@ if (typeof document !== "undefined") {
     } else if (odds === null) {
       box.replaceChildren(line("Dealing it out…", "dim"));
     } else {
-      const pot = Math.max(0, +$("pot").value || 0), call = Math.max(0, +$("toCall").value || 0);
+      const pot = 1 + bet, call = bet; // in pots; 0 means checked to you
       box.replaceChildren(headline(afterFlop(odds, opponents, pot, call)),
         line(`${handName([...hole(), ...board()])} · wins ${pct(odds)}`));
       if (call > 0) box.append(line(`Price of calling: ${pct(call/(pot+call))}`, "dim"));
@@ -291,6 +288,8 @@ if (typeof document !== "undefined") {
             v => { seat = v; save("seat", v); render(); });
     segment("raise", [1,2,3,4,5,10].map(v => [v, v === 1 ? "None" : v + "×"]), raise,
             v => { raise = v; render(); });
+    segment("bet", [[0,"Checked"],[1/3,"⅓"],[1/2,"½"],[3/4,"¾"],[1,"Pot"],[2,"2×"]], bet,
+            v => { bet = v; render(); });
     $("opp").textContent = opponents;
     $("less").disabled = opponents <= 1;
     $("more").disabled = opponents >= 8;
@@ -323,7 +322,7 @@ if (typeof document !== "undefined") {
     if (more) openPicker(slot+1);
   }
 
-  const clearBet = () => { $("pot").value = ""; $("toCall").value = ""; };
+  const clearBet = () => { bet = 0; };
   $("deal").onclick = () => { const d = dealt(); clearBet(); openPicker(d === 0 ? 2 : d + 2); };
   const resetHand = () => { cards = Array(7).fill(null); raise = 1; clearBet(); };
   $("reset").onclick = () => { resetHand(); render(); };
@@ -335,7 +334,6 @@ if (typeof document !== "undefined") {
   };
   $("less").onclick = () => { opponents--; save("opponents", opponents); render(); };
   $("more").onclick = () => { opponents++; save("opponents", opponents); render(); };
-  $("pot").oninput = $("toCall").oninput = showAdvice;
   $("cancel").onclick = () => $("picker").close();
   $("info").onclick = () => $("ranks").showModal();
 

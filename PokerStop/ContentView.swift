@@ -9,8 +9,7 @@ struct ContentView: View {
     @AppStorage("seat") private var seat = Seat.other
     @AppStorage("opponents") private var opponents = 3
     @State private var raise = 1.0
-    @State private var pot: Double?
-    @State private var toCall: Double?
+    @State private var bet = 0.0
     @State private var odds: Double?
     @State private var showingRankings = false
 
@@ -50,8 +49,7 @@ struct ContentView: View {
                 Section {
                     if dealt < 5 {
                         Button(dealt == 0 ? "Deal the flop" : dealt == 3 ? "Deal the turn" : "Deal the river") {
-                            pot = nil
-                            toCall = nil
+                            bet = 0
                             picking = Slot(id: dealt == 0 ? 2 : dealt + 2)
                         }
                         .disabled(!ready)
@@ -92,10 +90,10 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
                 if let odds { Text("Wins \(percent(odds)) against \(opponents)").foregroundStyle(.secondary) }
             } else if let odds {
-                headline(adviseAfterFlop(equity: odds, opponents: opponents, pot: pot ?? 0, toCall: toCall ?? 0))
+                headline(adviseAfterFlop(equity: odds, opponents: opponents, pot: 1 + bet, toCall: bet))
                 Text("\(handName(hole + board)) · wins \(percent(odds))")
-                if let toCall, toCall > 0 {
-                    Text("Price of calling: \(percent(toCall / ((pot ?? 0) + toCall)))")
+                if bet > 0 {
+                    Text("Price of calling: \(percent(bet / (1 + 2 * bet)))")
                         .foregroundStyle(.secondary)
                 }
             } else {
@@ -152,23 +150,22 @@ struct ContentView: View {
 
     @ViewBuilder private var postflopInputs: some View {
         Section {
-            amount("Pot, with their bet", $pot)
-            amount("To call", $toCall)
+            Picker("Their bet", selection: $bet) {
+                ForEach(Self.betSizes, id: \.size) { Text($0.label).tag($0.size) }
+            }
+            .pickerStyle(.segmented)
         } header: {
-            Text("The bet to you")
+            Text("Their bet (compared with the pot)")
         } footer: {
-            Text("Leave To call empty if it's checked to you. Win odds assume random hands, so be more careful against big bets.")
+            Text("Pick the closest size. Win odds assume random hands, so be more careful against big bets.")
         }
         Section { opponentStepper }
     }
 
-    private func amount(_ label: String, _ value: Binding<Double?>) -> some View {
-        LabeledContent(label) {
-            TextField("0", value: value, format: .number)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-        }
-    }
+    /// Bets as a share of the pot before the bet. 0 means it's checked to you.
+    private static let betSizes: [(label: String, size: Double)] = [
+        ("Checked", 0), ("⅓", 1.0 / 3), ("½", 0.5), ("¾", 0.75), ("Pot", 1), ("2×", 2)
+    ]
 
     // MARK: Cards
 
@@ -223,8 +220,7 @@ struct ContentView: View {
     private func resetHand() {
         cards = Array(repeating: nil, count: 7)
         raise = 1
-        pot = nil
-        toCall = nil
+        bet = 0
     }
 
     private func nextHand() {
