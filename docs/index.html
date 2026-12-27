@@ -24,7 +24,11 @@
   .seg.grid button { min-height:44px; background:rgba(128,128,128,.14); }
   .seg.grid button.on { background:#007aff; color:#fff; }
   #chartPage > * { margin:0 0 8px; text-align:center; }
-  #chartPage > #key { list-style:none; padding:0; text-align:left; line-height:1.6; }
+  #chartPage > #key { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+  #key div { display:grid; justify-items:center; gap:4px; padding:10px 4px; border-radius:12px; background:rgba(128,128,128,.1); font-size:14px; }
+  #key span { display:flex; gap:3px; }
+  #key span b { padding:6px 5px; border-radius:6px; background:var(--card); box-shadow:0 1px 3px #0003; }
+  #key small { font-size:11px; opacity:.65; }
   #grid { display:grid; grid-template-columns:repeat(13,1fr); gap:1px; }
   #grid span, #legend i { background:rgba(128,128,128,.18); }
   #grid span { aspect-ratio:1; display:grid; place-items:center; font-size:clamp(8px,2.4vw,11px); font-weight:600; }
@@ -94,14 +98,13 @@
     <h3>Hands to play</h3>
     <div class="seg" id="chartSeat"></div>
     <div class="seg" id="chartRaise"></div>
-    <ul id="key">
-      <li><b>s</b> = suited (same suit)</li>
-      <li><b>o</b> = offsuit (different suits)</li>
-      <li><b>No letter</b> = pair</li>
-    </ul>
     <p id="legend"></p>
     <div id="grid"></div>
-    <p class="dim" id="source"></p>
+    <div id="key">
+      <div><span><b>A♠</b><b>K♠</b></span><strong>Suited</strong><small>s · same suit</small></div>
+      <div><span><b>A♠</b><b class="red">K♥</b></span><strong>Offsuit</strong><small>o · different suits</small></div>
+      <div><span><b>A♠</b><b class="red">A♥</b></span><strong>Pair</strong><small>no letter</small></div>
+    </div>
   </div>
   <div id="rankPage" hidden><h3>Best hands, in order</h3><ol id="rankList"></ol></div>
   <form method="dialog"><button class="wide">Done</button></form>
@@ -378,7 +381,6 @@ if (typeof document !== "undefined") {
     })));
     const moves = chartSeat === "bb" && chartRaise <= 1 ? ["Raise","Check"] : ["Raise","Call","Fold"];
     $("legend").replaceChildren(...moves.flatMap(m => [el("i", {className: m}), m]));
-    $("source").textContent = covering(chartSeat, chartRaise) ? "From your chart" : "Rule of thumb";
   }
   const openGuide = chart => { chartSeat = seat; chartRaise = raise; showingChart = chart; renderGuide(); $("ranks").showModal(); };
   $("chartButton").onclick = () => openGuide(true);

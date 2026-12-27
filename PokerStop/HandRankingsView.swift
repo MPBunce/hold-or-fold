@@ -94,14 +94,6 @@ struct HandChartView: View {
             }
             .pickerStyle(.segmented)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("**s** = suited (same suit)")
-                Text("**o** = offsuit (different suits)")
-                Text("**No letter** = pair")
-            }
-            .font(.subheadline)
-            .frame(maxWidth: .infinity, alignment: .leading)
-
             HStack(spacing: 16) {
                 ForEach(legend, id: \.self) { move in
                     Label {
@@ -121,10 +113,40 @@ struct HandChartView: View {
                 }
             }
 
-            Text(Chart.covering(seat: seat, raise: raise) == nil ? "Rule of thumb" : "From your chart")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                keyCard("A♠", "K♠", "Suited", "s · same suit")
+                keyCard("A♠", "K♥", "Offsuit", "o · different suits")
+                keyCard("A♠", "A♥", "Pair", "no letter")
+            }
+
         }
+    }
+
+    /// One entry of the key: an example hand and what its letter means.
+    private func keyCard(_ first: String, _ second: String, _ title: String, _ detail: String) -> some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 3) {
+                ForEach([first, second], id: \.self) { card in
+                    Text(card)
+                        .font(.system(.callout, design: .rounded).bold())
+                        .foregroundStyle(card.hasSuffix("♥") ? .red : .primary)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 7)
+                        .background(Color(.systemBackground), in: .rect(cornerRadius: 6))
+                        .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                }
+            }
+            Text(title).font(.subheadline.bold())
+            Text(detail)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
     }
 
     /// Nobody can check unless they're the big blind facing no raise.
