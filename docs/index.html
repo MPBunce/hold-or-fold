@@ -21,6 +21,13 @@
   .seg.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:none; padding:0; }
   .seg.grid button { min-height:44px; background:rgba(128,128,128,.14); }
   .seg.grid button.on { background:#007aff; color:#fff; }
+  #chartPage > * { margin:0 0 8px; text-align:center; }
+  #grid { display:grid; grid-template-columns:repeat(13,1fr); gap:1px; }
+  #grid span, #legend i { background:rgba(128,128,128,.18); }
+  #grid span { aspect-ratio:1; display:grid; place-items:center; font-size:clamp(8px,2.4vw,11px); font-weight:600; }
+  #grid .Raise, #legend .Raise { background:#ff3b30; color:#fff; }
+  #grid .Call, #legend .Call { background:#34c759; color:#fff; }
+  #legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin:0 5px 0 12px; }
   #info { grid-column:3; border-radius:50%; width:40px; height:40px; font:italic bold 20px Georgia, serif; }
   #advice { min-height:140px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
   #move { font-size:52px; font-weight:800; }
@@ -80,8 +87,15 @@
 
 <dialog id="picker"><h3 id="pickTitle"></h3><div id="deck"></div><button class="wide" id="cancel">Cancel</button></dialog>
 <dialog id="ranks">
-  <h3>Best hands, in order</h3>
-  <ol id="rankList"></ol>
+  <div class="seg" id="page"></div>
+  <div id="chartPage">
+    <div class="seg" id="chartSeat"></div>
+    <div class="seg" id="chartRaise"></div>
+    <div id="grid"></div>
+    <p class="dim" id="legend"></p>
+    <p class="dim" id="source"></p>
+  </div>
+  <div id="rankPage" hidden><h3>Best hands, in order</h3><ol id="rankList"></ol></div>
   <form method="dialog"><button class="wide">Done</button></form>
 </dialog>
 
@@ -338,7 +352,29 @@ if (typeof document !== "undefined") {
   $("less").onclick = () => { opponents--; save("opponents", opponents); render(); };
   $("more").onclick = () => { opponents++; save("opponents", opponents); render(); };
   $("cancel").onclick = () => $("picker").close();
-  $("info").onclick = () => $("ranks").showModal();
+  // The chart opens on the spot you're in; changing it there leaves your hand alone.
+  let showingChart = true, chartSeat, chartRaise;
+  function renderGuide() {
+    segment("page", [[true,"Hands to play"],[false,"Best hands"]], showingChart, v => { showingChart = v; renderGuide(); });
+    $("chartPage").hidden = !showingChart;
+    $("rankPage").hidden = showingChart;
+    segment("chartSeat", [["sb","Small blind"],["bb","Big blind"],["other","Neither"]], chartSeat,
+            v => { chartSeat = v; renderGuide(); });
+    segment("chartRaise", [1,2,3,4,5,10].map(v => [v, v === 1 ? "None" : v + "×"]), chartRaise,
+            v => { chartRaise = v; renderGuide(); });
+    // Pairs run down the diagonal, suited hands sit above it, offsuit below.
+    const ranks = [14,13,12,11,10,9,8,7,6,5,4,3,2];
+    $("grid").replaceChildren(...ranks.flatMap(row => ranks.map(col => {
+      const suited = col < row, move = preflopMove(row, col, suited, chartSeat, chartRaise);
+      const name = handKey(row, col, suited);
+      return el("span", {textContent: name, className: move, title: `${name}: ${move}`});
+    })));
+    const moves = chartSeat === "bb" && chartRaise <= 1 ? ["Raise","Check"] : ["Raise","Call","Fold"];
+    $("legend").replaceChildren(...moves.flatMap(m => [el("i", {className: m}), m]));
+    $("source").textContent = (covering(chartSeat, chartRaise) ? "From your chart" : "Rule of thumb") +
+      ". Suited hands are above the diagonal, offsuit below, pairs on it.";
+  }
+  $("info").onclick = () => { chartSeat = seat; chartRaise = raise; showingChart = true; renderGuide(); $("ranks").showModal(); };
 
   [["Royal flush","A♠ K♠ Q♠ J♠ 10♠","Ace-high straight, all one suit"],
    ["Straight flush","9♥ 8♥ 7♥ 6♥ 5♥","Five in a row, all one suit"],

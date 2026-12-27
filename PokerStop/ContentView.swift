@@ -65,10 +65,10 @@ struct ContentView: View {
                     Button("Reset", systemImage: "arrow.counterclockwise") { resetHand() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Hand rankings", systemImage: "info.circle") { showingRankings = true }
+                    Button("Hand guide", systemImage: "info.circle") { showingRankings = true }
                 }
             }
-            .sheet(isPresented: $showingRankings) { HandRankingsView() }
+            .sheet(isPresented: $showingRankings) { HandRankingsView(seat: seat, raise: raise) }
             .sheet(item: $picking) { picker($0.id) }
             .task(id: "\(cards.hashValue) \(opponents)") { await updateOdds() }
         }

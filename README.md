@@ -14,7 +14,7 @@ A Texas Hold'em study helper. Enter your cards and it suggests a move, from pref
 
 - Preflop advice based on your seat and the raise you face
 - Win odds on the flop, turn and river, compared with the pot odds
-- Hand rankings reference
+- A colour-coded chart of which starting hands to play, plus a hand rankings reference
 - Reset and Next hand buttons
 - No accounts, no data collected
 

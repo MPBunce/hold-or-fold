@@ -2,6 +2,15 @@ import SwiftUI
 
 struct HandRankingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @State private var showingChart = true
+    @State private var seat: Seat
+    @State private var raise: Double
+
+    /// The chart opens on the spot you're in.
+    init(seat: Seat, raise: Double) {
+        _seat = State(initialValue: seat)
+        _raise = State(initialValue: raise)
+    }
 
     // Strongest first.
     private let hands: [(name: String, example: String, meaning: String)] = [
@@ -30,18 +39,112 @@ struct HandRankingsView: View {
 
     var body: some View {
         NavigationStack {
-            List(Array(hands.enumerated()), id: \.element.name) { index, hand in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(index + 1). \(hand.name)").font(.headline)
-                    Text(colored(hand.example)).font(.body.monospaced())
-                    Text(hand.meaning).font(.footnote).foregroundStyle(.secondary)
+            VStack(spacing: 0) {
+                Picker("Page", selection: $showingChart) {
+                    Text("Hands to play").tag(true)
+                    Text("Best hands").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+
+                if showingChart {
+                    ScrollView { HandChartView(seat: $seat, raise: $raise).padding(.horizontal, 8) }
+                } else {
+                    rankings
                 }
             }
-            .navigationTitle("Best hands, in order")
+            .navigationTitle(showingChart ? "Before the flop" : "Best hands, in order")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 Button("Done") { dismiss() }
             }
+        }
+    }
+
+    private var rankings: some View {
+        List(Array(hands.enumerated()), id: \.element.name) { index, hand in
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(index + 1). \(hand.name)").font(.headline)
+                Text(colored(hand.example)).font(.body.monospaced())
+                Text(hand.meaning).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// All 169 starting hands, coloured by what to do with each.
+/// Pairs run down the diagonal, suited hands sit above it, offsuit below.
+struct HandChartView: View {
+    @Binding var seat: Seat
+    @Binding var raise: Double
+
+    private let ranks = Array((2...14).reversed())
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Picker("Your seat", selection: $seat) {
+                ForEach(Seat.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+
+            Picker("Raise", selection: $raise) {
+                ForEach([1.0, 2, 3, 4, 5, 10], id: \.self) { size in
+                    Text(size == 1 ? "None" : "\(size.formatted())×").tag(size)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            Grid(horizontalSpacing: 1, verticalSpacing: 1) {
+                ForEach(ranks, id: \.self) { row in
+                    GridRow {
+                        ForEach(ranks, id: \.self) { column in cell(row, column) }
+                    }
+                }
+            }
+
+            HStack(spacing: 16) {
+                ForEach(legend, id: \.self) { move in
+                    Label {
+                        Text(move.rawValue)
+                    } icon: {
+                        RoundedRectangle(cornerRadius: 3).fill(color(move)).frame(width: 14, height: 14)
+                    }
+                }
+            }
+            .font(.footnote)
+
+            Text("\(Chart.covering(seat: seat, raise: raise) == nil ? "Rule of thumb" : "From your chart"). Suited hands are above the diagonal, offsuit below, pairs on it.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    /// Nobody can check unless they're the big blind facing no raise.
+    private var legend: [Move] {
+        seat == .bigBlind && raise <= 1 ? [.raise, .check] : [.raise, .call, .fold]
+    }
+
+    private func cell(_ row: Int, _ column: Int) -> some View {
+        let suited = column < row
+        let move = preflopMove(row, column, suited: suited, seat: seat, raise: raise)
+        let name = handKey(row, column, suited: suited)
+        return Text(name)
+            .font(.system(size: 10, weight: .semibold))
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
+            .foregroundStyle(move == .fold || move == .check ? Color.primary : .white)
+            .frame(maxWidth: .infinity, minHeight: 28)
+            .background(color(move))
+            .accessibilityLabel("\(name), \(move.rawValue)")
+    }
+
+    private func color(_ move: Move) -> Color {
+        switch move {
+        case .raise, .bet: .red
+        case .call: .green
+        case .check, .fold: Color(.systemGray5)
         }
     }
 }
