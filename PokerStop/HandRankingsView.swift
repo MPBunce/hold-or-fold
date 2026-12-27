@@ -1,13 +1,20 @@
 import SwiftUI
 
+enum GuidePage: Identifiable {
+    case chart, rankings
+    var id: Self { self }
+}
+
 struct HandRankingsView: View {
+    let page: GuidePage
+
     @Environment(\.dismiss) private var dismiss
-    @State private var showingChart = true
     @State private var seat: Seat
     @State private var raise: Double
 
     /// The chart opens on the spot you're in.
-    init(seat: Seat, raise: Double) {
+    init(page: GuidePage, seat: Seat, raise: Double) {
+        self.page = page
         _seat = State(initialValue: seat)
         _raise = State(initialValue: raise)
     }
@@ -39,22 +46,14 @@ struct HandRankingsView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                Picker("Page", selection: $showingChart) {
-                    Text("Hands to play").tag(true)
-                    Text("Best hands").tag(false)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-
-                if showingChart {
+            Group {
+                if page == .chart {
                     ScrollView { HandChartView(seat: $seat, raise: $raise).padding(.horizontal, 8) }
                 } else {
                     rankings
                 }
             }
-            .navigationTitle(showingChart ? "Before the flop" : "Best hands, in order")
+            .navigationTitle(page == .chart ? "Hands to play" : "Best hands, in order")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 Button("Done") { dismiss() }
@@ -114,7 +113,7 @@ struct HandChartView: View {
             }
             .font(.footnote)
 
-            Text("\(Chart.covering(seat: seat, raise: raise) == nil ? "Rule of thumb" : "From your chart"). Suited hands are above the diagonal, offsuit below, pairs on it.")
+            Text("\(Chart.covering(seat: seat, raise: raise) == nil ? "Rule of thumb" : "From your chart"). s = suited (same suit), o = offsuit (different suits). Pairs run down the diagonal.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

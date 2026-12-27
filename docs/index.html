@@ -17,7 +17,9 @@
   button, input { font:inherit; color:inherit; }
   button { border:0; border-radius:10px; background:var(--fill); padding:10px; cursor:pointer; }
   button:disabled { opacity:.25; cursor:default; }
-  #reset { grid-column:1; border-radius:50%; width:40px; height:40px; padding:0; font-size:22px; }
+  .advicewrap { position:relative; }
+  #reset { position:absolute; top:6px; right:6px; width:44px; height:44px; padding:0; font-size:24px; background:none; color:#007aff; }
+  #chartButton { grid-column:1; border-radius:50%; width:40px; height:40px; padding:0; font-size:22px; }
   .seg.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:none; padding:0; }
   .seg.grid button { min-height:44px; background:rgba(128,128,128,.14); }
   .seg.grid button.on { background:#007aff; color:#fff; }
@@ -28,7 +30,7 @@
   #grid .Raise, #legend .Raise { background:#ff3b30; color:#fff; }
   #grid .Call, #legend .Call { background:#34c759; color:#fff; }
   #legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin:0 5px 0 12px; }
-  #info { grid-column:3; border-radius:50%; width:40px; height:40px; font:italic bold 20px Georgia, serif; }
+  #info { grid-column:3; border-radius:50%; width:40px; height:40px; padding:0; font-size:20px; }
   #advice { min-height:140px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
   #move { font-size:52px; font-weight:800; }
   .dim { color:var(--dim); font-size:14px; }
@@ -57,8 +59,8 @@
 </head>
 <body>
 <main>
-  <header><button id="reset" aria-label="Reset" title="Reset">↺</button><h1 id="street"></h1><button id="info" aria-label="Hand rankings">i</button></header>
-  <section id="advice" aria-live="polite"></section>
+  <header><button id="chartButton" aria-label="Hands to play" title="Hands to play">▦</button><h1 id="street"></h1><button id="info" aria-label="Best hands" title="Best hands">☰</button></header>
+  <div class="advicewrap"><section id="advice" aria-live="polite"></section><button id="reset" aria-label="Reset" title="Reset">↺</button></div>
 
   <h2>Your cards</h2>
   <section class="row" id="hole"></section>
@@ -87,8 +89,8 @@
 
 <dialog id="picker"><h3 id="pickTitle"></h3><div id="deck"></div><button class="wide" id="cancel">Cancel</button></dialog>
 <dialog id="ranks">
-  <div class="seg" id="page"></div>
   <div id="chartPage">
+    <h3>Hands to play</h3>
     <div class="seg" id="chartSeat"></div>
     <div class="seg" id="chartRaise"></div>
     <div id="grid"></div>
@@ -355,7 +357,6 @@ if (typeof document !== "undefined") {
   // The chart opens on the spot you're in; changing it there leaves your hand alone.
   let showingChart = true, chartSeat, chartRaise;
   function renderGuide() {
-    segment("page", [[true,"Hands to play"],[false,"Best hands"]], showingChart, v => { showingChart = v; renderGuide(); });
     $("chartPage").hidden = !showingChart;
     $("rankPage").hidden = showingChart;
     segment("chartSeat", [["sb","Small blind"],["bb","Big blind"],["other","Neither"]], chartSeat,
@@ -372,9 +373,11 @@ if (typeof document !== "undefined") {
     const moves = chartSeat === "bb" && chartRaise <= 1 ? ["Raise","Check"] : ["Raise","Call","Fold"];
     $("legend").replaceChildren(...moves.flatMap(m => [el("i", {className: m}), m]));
     $("source").textContent = (covering(chartSeat, chartRaise) ? "From your chart" : "Rule of thumb") +
-      ". Suited hands are above the diagonal, offsuit below, pairs on it.";
+      ". s = suited (same suit), o = offsuit (different suits). Pairs run down the diagonal.";
   }
-  $("info").onclick = () => { chartSeat = seat; chartRaise = raise; showingChart = true; renderGuide(); $("ranks").showModal(); };
+  const openGuide = chart => { chartSeat = seat; chartRaise = raise; showingChart = chart; renderGuide(); $("ranks").showModal(); };
+  $("chartButton").onclick = () => openGuide(true);
+  $("info").onclick = () => openGuide(false);
 
   [["Royal flush","A♠ K♠ Q♠ J♠ 10♠","Ace-high straight, all one suit"],
    ["Straight flush","9♥ 8♥ 7♥ 6♥ 5♥","Five in a row, all one suit"],

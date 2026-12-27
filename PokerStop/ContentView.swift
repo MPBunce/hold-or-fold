@@ -11,7 +11,7 @@ struct ContentView: View {
     @State private var raise = 1.0
     @State private var bet = 0.0
     @State private var odds: Double?
-    @State private var showingRankings = false
+    @State private var guide: GuidePage?
 
     private var hole: [Card] { cards[0..<2].compactMap { $0 } }
     private var board: [Card] { cards[2..<7].compactMap { $0 } }
@@ -33,7 +33,15 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { advice }
+                Section {
+                    advice.overlay(alignment: .topTrailing) {
+                        Button("Reset", systemImage: "arrow.counterclockwise") { resetHand() }
+                            .labelStyle(.iconOnly)
+                            .font(.title3.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .buttonStyle(.borderless)
+                    }
+                }
 
                 Section("Your cards") {
                     HStack { slot(0); slot(1) }
@@ -62,13 +70,13 @@ struct ContentView: View {
             .scrollDismissesKeyboard(.immediately)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Reset", systemImage: "arrow.counterclockwise") { resetHand() }
+                    Button("Hands to play", systemImage: "square.grid.3x3.fill") { guide = .chart }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Hand guide", systemImage: "info.circle") { showingRankings = true }
+                    Button("Best hands", systemImage: "list.number") { guide = .rankings }
                 }
             }
-            .sheet(isPresented: $showingRankings) { HandRankingsView(seat: seat, raise: raise) }
+            .sheet(item: $guide) { HandRankingsView(page: $0, seat: seat, raise: raise) }
             .sheet(item: $picking) { picker($0.id) }
             .task(id: "\(cards.hashValue) \(opponents)") { await updateOdds() }
         }
