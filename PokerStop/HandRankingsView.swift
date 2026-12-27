@@ -94,13 +94,13 @@ struct HandChartView: View {
             }
             .pickerStyle(.segmented)
 
-            Grid(horizontalSpacing: 1, verticalSpacing: 1) {
-                ForEach(ranks, id: \.self) { row in
-                    GridRow {
-                        ForEach(ranks, id: \.self) { column in cell(row, column) }
-                    }
-                }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("**s** = suited (same suit)")
+                Text("**o** = offsuit (different suits)")
+                Text("**No letter** = pair")
             }
+            .font(.subheadline)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack(spacing: 16) {
                 ForEach(legend, id: \.self) { move in
@@ -111,12 +111,19 @@ struct HandChartView: View {
                     }
                 }
             }
-            .font(.footnote)
+            .font(.subheadline)
 
-            Text("\(Chart.covering(seat: seat, raise: raise) == nil ? "Rule of thumb" : "From your chart"). s = suited (same suit), o = offsuit (different suits). Pairs run down the diagonal.")
+            Grid(horizontalSpacing: 1, verticalSpacing: 1) {
+                ForEach(ranks, id: \.self) { row in
+                    GridRow {
+                        ForEach(ranks, id: \.self) { column in cell(row, column) }
+                    }
+                }
+            }
+
+            Text(Chart.covering(seat: seat, raise: raise) == nil ? "Rule of thumb" : "From your chart")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
         }
     }
 
