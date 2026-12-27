@@ -150,10 +150,20 @@ struct ContentView: View {
 
     @ViewBuilder private var postflopInputs: some View {
         Section {
-            Picker("Their bet", selection: $bet) {
-                ForEach(Self.betSizes, id: \.size) { Text($0.label).tag($0.size) }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                ForEach(Self.betSizes, id: \.size) { option in
+                    Button { bet = option.size } label: {
+                        Text(option.label)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(bet == option.size ? .white : .primary)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(bet == option.size ? Color.accentColor : Color(.tertiarySystemFill),
+                                        in: .rect(cornerRadius: 8))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(bet == option.size ? .isSelected : [])
+                }
             }
-            .pickerStyle(.segmented)
         } header: {
             Text("Their bet (compared with the pot)")
         } footer: {
@@ -164,7 +174,7 @@ struct ContentView: View {
 
     /// Bets as a share of the pot before the bet. 0 means it's checked to you.
     private static let betSizes: [(label: String, size: Double)] = [
-        ("Checked", 0), ("⅓", 1.0 / 3), ("½", 0.5), ("¾", 0.75), ("Pot", 1), ("2×", 2)
+        ("Checked", 0), ("⅓ pot", 1.0 / 3), ("½ pot", 0.5), ("¾ pot", 0.75), ("Full pot", 1), ("2× pot", 2)
     ]
 
     // MARK: Cards

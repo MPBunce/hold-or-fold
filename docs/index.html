@@ -18,6 +18,9 @@
   button { border:0; border-radius:10px; background:var(--fill); padding:10px; cursor:pointer; }
   button:disabled { opacity:.25; cursor:default; }
   #reset { grid-column:1; border-radius:50%; width:40px; height:40px; padding:0; font-size:22px; }
+  .seg.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:none; padding:0; }
+  .seg.grid button { min-height:44px; background:rgba(128,128,128,.14); }
+  .seg.grid button.on { background:#007aff; color:#fff; }
   #info { grid-column:3; border-radius:50%; width:40px; height:40px; font:italic bold 20px Georgia, serif; }
   #advice { min-height:140px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
   #move { font-size:52px; font-weight:800; }
@@ -62,7 +65,7 @@
   </div>
   <div id="post">
     <h2>Their bet (compared with the pot)</h2>
-    <section><div class="seg" id="bet"></div></section>
+    <section><div class="seg grid" id="bet"></div></section>
     <p class="dim">Pick the closest size. Win odds assume random hands, so be more careful against big bets.</p>
   </div>
 
@@ -288,7 +291,7 @@ if (typeof document !== "undefined") {
             v => { seat = v; save("seat", v); render(); });
     segment("raise", [1,2,3,4,5,10].map(v => [v, v === 1 ? "None" : v + "×"]), raise,
             v => { raise = v; render(); });
-    segment("bet", [[0,"Checked"],[1/3,"⅓"],[1/2,"½"],[3/4,"¾"],[1,"Pot"],[2,"2×"]], bet,
+    segment("bet", [[0,"Checked"],[1/3,"⅓ pot"],[1/2,"½ pot"],[3/4,"¾ pot"],[1,"Full pot"],[2,"2× pot"]], bet,
             v => { bet = v; render(); });
     $("opp").textContent = opponents;
     $("less").disabled = opponents <= 1;
